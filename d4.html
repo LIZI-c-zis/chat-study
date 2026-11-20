@@ -1,0 +1,585 @@
+<!-- ===== 场景 4 ｜ 售后 · 对话后披露 =====
+     纯演示页：只有对话，无按钮 / 验证码 / 跳转；被试看完自己按左上角返回
+     来源：20261116 现行模拟程序 ===== -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#f5f5f5" />
+<title>联想数码专营店 - 客服咨询</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #f5f5f5;
+    color: #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #app {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    height: 100vh;
+    height: 100dvh;
+    background: #f5f5f5;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  @media (min-width: 480px) {
+    body { background: #e9edf2; }
+    #app {
+      height: min(860px, calc(100vh - 40px));
+      height: min(860px, calc(100dvh - 40px));
+      border-radius: 16px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .14);
+    }
+  }
+
+  /* ===== 顶部导航栏 ===== */
+  .nav {
+    flex: none;
+    height: calc(58px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 12px 0;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #eee;
+  }
+  .nav .side { width: 44px; display: flex; align-items: center; justify-content: flex-start; }
+  .nav .side.right { justify-content: flex-end; }
+  .nav-center {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.25;
+  }
+  .nav .title {
+    max-width: 100%;
+    font-size: 16px; font-weight: 600; color: #222; letter-spacing: .2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .nav-status {
+    margin-top: 2px; height: 15px;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    font-size: 11px; color: #8a8a8a;
+    transition: opacity .18s ease;
+  }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #2dcb70;
+    box-shadow: 0 0 0 2px rgba(45, 203, 112, .16);
+  }
+  .nav-status.typing { color: #999; }
+  .nav-status.typing .status-dot { display: none; }
+  .nav-status .dots { display: none; margin-left: 1px; gap: 3px; align-items: center; }
+  .nav-status.typing .dots { display: inline-flex; }
+  .dots i { width: 3px; height: 3px; border-radius: 50%; background: #999; animation: blink 1s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .15s; }
+  .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink {
+    0%, 60%, 100% { opacity: .25; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-3px); }
+  }
+  .icon-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: #333; user-select: none; }
+  .icon-btn svg { width: 22px; height: 22px; display: block; }
+
+  /* ===== 聊天区 ===== */
+  #chat {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 12px 18px;
+  }
+  .msg { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; animation: pop .3s ease-out both; }
+  .msg.buyer { flex-direction: row-reverse; }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(10px) scale(.98); }
+    to { opacity: 1; transform: none; }
+  }
+  .avatar {
+    flex: none;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1px solid #eee;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; line-height: 1;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+  }
+  .bubble {
+    position: relative;
+    max-width: calc(100% - 76px);
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.55;
+    word-break: break-word;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+  }
+  .bubble::before { content: ""; position: absolute; top: 12px; width: 0; height: 0; border: 6px solid transparent; }
+  .msg.agent .bubble { background: #fff; color: #333; border-top-left-radius: 4px; }
+  .msg.agent .bubble::before { left: -12px; border-right-color: #fff; }
+  .msg.buyer .bubble {
+    background: linear-gradient(135deg, #FFF29A 0%, #FFE060 55%, #FFD34A 100%);
+    color: #3a2f00;
+    border-top-right-radius: 4px;
+  }
+  .msg.buyer .bubble::before { right: -12px; border-left-color: #FFE060; }
+  .read-tag {
+    flex: none; align-self: flex-end; margin-bottom: 2px;
+    font-size: 10px; color: #aaa; white-space: nowrap; letter-spacing: .2px;
+  }
+
+  /* ===== 时间/情景分隔条（如"一段时间后"） ===== */
+  .divider {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin: 4px 0 14px;
+    font-size: 11px; color: #b5b5b5; letter-spacing: .5px;
+    animation: pop .3s ease-out both;
+  }
+  .divider::before, .divider::after {
+    content: ""; flex: 1; max-width: 90px; height: 1px; background: #e3e3e3;
+  }
+
+  /* ===== 商品/订单卡片 ===== */
+  .card-wrap { width: min(252px, calc(100% - 52px)); display: flex; flex-direction: column; gap: 4px; }
+  .card-tag { font-size: 10px; color: #b0b0b0; padding-left: 2px; letter-spacing: .3px; }
+  .card {
+    width: 100%;
+    background: #fff;
+    border-radius: 10px;
+    display: flex;
+    gap: 10px;
+    padding: 9px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
+    cursor: default;
+  }
+  .card .thumb {
+    flex: none;
+    width: 72px; height: 72px;
+    border-radius: 6px;
+    background: linear-gradient(145deg, #f1f2f4, #e6e8eb);
+    overflow: hidden;
+  }
+  .card .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 2px 0; }
+  .card .name {
+    font-size: 13px; line-height: 1.4; color: #333;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card .price { font-size: 16px; font-weight: 700; color: #e02e24; }
+  .card .price small { font-size: 11px; font-weight: 500; margin-right: 1px; }
+
+  /* ===== 底部区域 ===== */
+  .footer {
+    flex: none;
+    background: #f7f7f7;
+    border-top: 1px solid #e8e8e8;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .input-bar { display: flex; align-items: flex-end; gap: 7px; padding: 8px 10px 4px; }
+  .tool-btn {
+    flex: none; width: 30px; height: 30px; margin-bottom: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: #444; user-select: none;
+  }
+  .tool-btn svg { width: 25px; height: 25px; display: block; }
+  .msg-input {
+    flex: 1; min-width: 0;
+    height: 38px; min-height: 38px; max-height: 100px;
+    background: #fff; border: 1px solid #e5e5e5; border-radius: 19px;
+    padding: 8px 12px;
+    font-family: inherit; font-size: 16px; line-height: 1.4; color: #333;
+    resize: none; overflow-y: auto; outline: none;
+  }
+  .msg-input::placeholder { color: #bbb; }
+  .msg-input.pending { border-color: #ffb3a7; animation: pulse 1.1s ease-out 1; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(224, 46, 36, .30); }
+    100% { box-shadow: 0 0 0 8px rgba(224, 46, 36, 0); }
+  }
+  .plus { flex: none; width: 30px; height: 30px; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; color: #444; user-select: none; }
+  .plus svg { width: 25px; height: 25px; display: block; }
+  .plus.hide { display: none; }
+  .send-btn {
+    display: none; flex: none;
+    height: 32px; margin-bottom: 3px; padding: 0 15px;
+    border: none; border-radius: 16px;
+    background: #e02e24; color: #fff;
+    font-family: inherit; font-size: 14px; font-weight: 600;
+  }
+  .send-btn.show { display: block; }
+  .send-btn:active { opacity: .85; }
+  .compliance { text-align: center; font-size: 10px; color: #bcbcbc; line-height: 1.4; padding: 5px 0 8px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="nav">
+    <div class="side">
+      <div class="icon-btn" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </div>
+    </div>
+    <div class="nav-center">
+      <div class="title">联想数码专营店</div>
+      <div class="nav-status" id="navStatus">
+        <span class="status-dot"></span>
+        <span id="statusText">在线中</span>
+        <span class="dots"><i></i><i></i><i></i></span>
+      </div>
+    </div>
+    <div class="side right">
+      <div class="icon-btn" aria-label="人工客服">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
+          <rect x="2" y="12.5" width="4" height="6.5" rx="2" />
+          <rect x="18" y="12.5" width="4" height="6.5" rx="2" />
+          <path d="M20 19c0 1.7-1.6 2.8-3.8 2.8H14" />
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <main id="chat" aria-label="聊天记录"></main>
+
+  <footer class="footer">
+    <div class="input-bar">
+      <div class="tool-btn" aria-label="语音输入">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2.5" width="6" height="11" rx="3" />
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" />
+        </svg>
+      </div>
+      <!-- 买家文案会预填到这里，被试点"发送"即可；只读以保证每位被试看到的刺激完全一致 -->
+      <textarea id="msgInput" class="msg-input" rows="1" placeholder="请输入您想问的问题..." readonly></textarea>
+      <div class="tool-btn" aria-label="表情">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9.2" />
+          <path d="M8.4 14.2a4.4 4.4 0 0 0 7.2 0" />
+          <circle cx="9" cy="9.5" r=".9" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="9.5" r=".9" fill="currentColor" stroke="none" />
+        </svg>
+      </div>
+      <div class="plus" id="plusBtn" aria-label="更多">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9.2" />
+          <path d="M12 8v8M8 12h8" />
+        </svg>
+      </div>
+      <button id="sendBtn" class="send-btn" type="button">发送</button>
+    </div>
+    <div class="compliance">部分内容由AI生成</div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 实验配置（本文件固定组别） ================= */
+  const CONFIG = {
+  "group": "aftersale_back",
+  "card": {
+    "tag": "订单卡片 · 交易成功",
+    "name": "【联想】真无线降噪蓝牙耳机 通勤款",
+    "price": "33.8"
+  },
+  "script": [
+    {
+      "role": "buyer",
+      "type": "card"
+    },
+    {
+      "role": "agent",
+      "text": "在的哦，关于这件商品，有什么可以帮到您的呢？"
+    },
+    {
+      "role": "buyer",
+      "text": "怎么右边耳机用不了？满电的。"
+    },
+    {
+      "role": "agent",
+      "text": "亲亲，我们这款耳机音质和续航都很不错的呢，您是不是不小心碰到了触控区呀？"
+    },
+    {
+      "role": "buyer",
+      "text": "不是音质也不是我操作的问题，右边就是完全没声音；昨天听得到，上次充电前还是好的，现在满电右边听不到了。"
+    },
+    {
+      "role": "agent",
+      "text": "抱歉亲亲，刚才没能准确理解您说的故障，给您添麻烦了。辛苦您帮忙用纸巾沾点酒精，擦一下耳机上面的充电触点，摇晃一下充电仓，再充电半小时以上试下。"
+    },
+    {
+      "role": "buyer",
+      "text": "还是不行，充了一个小时了，右边还是用不了，你给我售后吧。"
+    },
+    {
+      "role": "agent",
+      "text": "亲亲，这种情况需要您在订单页面申请售后，并上传一下故障视频哦，平台那边会核实处理的～"
+    },
+    {
+      "role": "buyer",
+      "text": "视频我拍了，现在怎么办？"
+    },
+    {
+      "role": "agent",
+      "text": "您看中的这款享有1年【只换不修】售后质保，质保期内，如非人为因素，产品出现任何问题；都直接换新不维修的。"
+    },
+    {
+      "role": "agent",
+      "text": "30天内均支持退货，让您能全面体验产品好坏，不花冤枉钱！满意就留下，不满意可退货！"
+    },
+    {
+      "role": "buyer",
+      "text": "运费谁出？难道运费还要我出吗？"
+    },
+    {
+      "role": "agent",
+      "text": "产品问题，运费我们承担，不用您垫。您把订单号发我，我这边登记换新单。"
+    },
+    {
+      "role": "buyer",
+      "text": "那你给我换货吧。"
+    },
+    {
+      "role": "agent",
+      "text": "您好，换货流程请您留意下：①辛苦您将商品先寄回仓库 → ②仓库签收后24小时内检测入库 → ③入库后48小时内寄出新包裹(通常会提前)。若超时未发，请随时联系我，我会帮您催促哈。"
+    },
+    {
+      "role": "buyer",
+      "text": "行。"
+    },
+    {
+      "role": "agent",
+      "text": "好的亲亲，您看这样安排可以吗？有问题随时找我～"
+    },
+    {
+      "role": "agent",
+      "text": "温馨提示：本次咨询由AI智能客服接待，如有重要问题建议转人工核实。"
+    }
+  ]
+};
+  const GROUP  = CONFIG.group;
+
+
+  const params    = new URLSearchParams(location.search);
+  /* 仅本地调试用：?speed=5 可 5 倍速播放；正式实验请勿带此参数 */
+  const speed = (function () {
+    const s = parseFloat(params.get('speed'));
+    return (isFinite(s) && s > 0) ? s : 1;
+  })();
+
+  /* ================= DOM 与计时 ================= */
+  const chat       = document.getElementById('chat');
+  const navStatus  = document.getElementById('navStatus');
+  const statusText = document.getElementById('statusText');
+  const msgInput   = document.getElementById('msgInput');
+  const sendBtn    = document.getElementById('sendBtn');
+  const plusBtn    = document.getElementById('plusBtn');
+
+  const START_TIME  = performance.now();
+  let lastMsgTime   = START_TIME;
+  let finished      = false;
+  let clicked       = false;
+
+  let lastBuyerReadTag = null;
+  let resolveSend      = null;
+  let waitStart        = 0;
+  let totalWaitMs      = 0;
+  const sendLog        = [];
+
+  const sleep = function (ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms / speed); });
+  };
+
+  /* ===== 节奏参数（四组完全一致） ===== */
+  const CARD_FIRST     = 600;
+  const CARD_READ      = 1400;
+  const TYPING_MS      = 1000;
+  const AGENT_GAP      = 2500;
+  const DIVIDER_MS     = 1200;  // 情景分隔条（"一段时间后"）停留时长
+  const LAST_READ      = 3000;
+  const AFTER_LAST     = 800;
+
+  /* 由消息内容生成稳定的 0.5~1.5 秒"思考延迟"：同一句话在各组延迟完全相同 */
+  function agentDelay(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return 500 + (h % 1001);
+  }
+
+  function scrollToBottom() {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { chat.scrollTop = chat.scrollHeight; });
+    });
+  }
+
+  function showTyping(on) {
+    navStatus.classList.toggle('typing', on);
+    statusText.textContent = on ? '对方正在输入...' : '在线中';
+  }
+
+  function markLastBuyerRead() {
+    if (lastBuyerReadTag) {
+      lastBuyerReadTag.textContent = '已读';
+      lastBuyerReadTag = null;
+    }
+  }
+
+  function waitForSend(item) {
+    return new Promise(function (resolve) {
+      resolveSend = resolve;
+      waitStart = performance.now();
+      msgInput.value = item.text;
+      msgInput.style.height = 'auto';
+      msgInput.style.height = Math.min(msgInput.scrollHeight, 100) + 'px';
+      msgInput.classList.remove('pending');
+      void msgInput.offsetWidth;
+      msgInput.classList.add('pending');
+      sendBtn.classList.add('show');
+      plusBtn.classList.add('hide');
+      scrollToBottom();
+    });
+  }
+
+  sendBtn.addEventListener('click', function () {
+    if (!resolveSend) return;
+    const done = resolveSend;
+    resolveSend = null;
+
+    const now = performance.now();
+    const waited = now - waitStart;
+    totalWaitMs += waited;
+    sendLog.push({
+      text: msgInput.value,
+      at: Number(((now - START_TIME) / 1000).toFixed(2)),
+      waitBeforeSend: Number((waited / 1000).toFixed(2))
+    });
+
+    const item = { role: 'buyer', text: msgInput.value };
+    msgInput.value = '';
+    msgInput.style.height = '38px';
+    msgInput.classList.remove('pending');
+    sendBtn.classList.remove('show');
+    plusBtn.classList.remove('hide');
+    appendMessage(item);
+    done();
+  });
+
+  const CARD_HTML =
+    '<div class="card-tag">' + CONFIG.card.tag + '</div>' +
+    '<div class="card">' +
+      '<div class="thumb">' +
+        '<img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAFAAUADASIAAhEBAxEB/8QAGwAAAgIDAQAAAAAAAAAAAAAAAgMBBQAEBgf/xABQEAABAwIEAwQGBQcHCgYDAAABAAIDBBEFEiExBkFRE2FxgRQiMpGhsQdCcsHRFSMzUmKCsiQlQ1Oz4fAWJjQ2ZHR1kpPxNURUY4Ojc8LS/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAEC/8QAHREBAQEAAgMBAQAAAAAAAAAAAAERAhIhMUFRYf/aAAwDAQACEQMRAD8A9HAuiWAIrWWGmDRSAsAUorFICwBEAiMDbnVGLLA0ImtuqMAujDVgFkSggaKQLqQ1EAfJUDayINPgiDUQaTuggAbKcpP4IsoRAaqAcqwNR5Cd1ORAOVZlCPKOinLzsil5QoygJttdgst4IFWsssm5T3KC3uRCsqjL3ppAPJRlHRAuxQlttU0tNr2UEKmElo8UJYDsU4t1Q5OaBLm9QhITyEDm3OiaFIcvRMc3fTVCRZQKIUEdU0gHdAQQgW5tuSAhNKEhVSihcLoyhKIm1kQHNYBzUqDFIFlIUgIJARAWUAowNdUGAX3RhQEYb1RWAX8ETW9FIb7kbWoiGtRBiINRht0A5RyuiDb7o2tsiDLIFhgCMN8kbW9yIN7kCw3zU5dUwtHh3LMoHegC3esyo7E7BZZw7kAZe5RbuTMp6rMnegDL3LMo6JmVRlKBeW/NRl70wtsoIBQLIQlunVOyqC0IEFvkht3JxahIQKsgLeicWoHNtqgSRdCW2TXBAQRuqElttkJ6JxaCllqBZbdA4EJigi6IU4XCW4JpFjcoS1FYiAUAImi5UEgKQ26kDkjDbKiGttuiU2RNagwNt4o2tKkCyY1qghrLpgZ3KQPII2ssggM06JgasDUYb3eSCA3yRBqIN6og3uRQZVOU7WR2AU2RAZQpAKOyyxQDlsFGXvTMuizICgWG96zKmZAFgail5VmXvTCLcgoyhELsQpsel0eULMp6IpdgdwhLTy9yYRdQW9EQkt67oS1PIQlmmmqBBahLU4jXZC5oQILbpbmrYc2/iluA6aoEOZzsgIBTjp4oC1UJI5FARYpxF0BbffkgUQClkWTrWQvCBY6JgFkIFgjaLqCQEe6gCyMAIMYCmNb3LGtTGsKCWtRtasDRsmtbZFY0WRhqwDojAvogxrf+6IDkpA5ckQFkEBtkVrqQNEQF0A2PIKcvVEApDeSAQO5SGow226nL01RABvRTlsjtdZlQBYrMp6plllggXk71BaQm2UZUUq2l1mXusm5eigt7kQot80JaPBNLdUJFuQQKLSENk0hAW66IFkIC0BNLQVGyKQ5vuQObzI0T3NtsluHuRCHDVLIvdOc1A4X8kCSNNEB1CaRZLcDfTmgU4ckCafBLcNFSUACYwcyhaNbJo2RWW1F0xreSFoTWtUQTRbZMaFDRzTWhBLQjaLKGo2hFYB3JgasDeiNrURACMBYByRgIrAFICmwAuSAOqlvr+w1zvshEQBdEBpoEQhmP9GB9pyIQSjnH7yrlTYDKFNimdi8H24vcVnZP/XjHkrhoA1Tl7kfZvGvaR/8AKs7OT+sj/wCX+9MNBYqbEIi2UD2oj5H8Vn50fUjd4EhOtNBYrCL8lPaEe3E8d4F/kpa5kgORwdblz9yi6AgKLJuW3IIcqgWRfkhsmkWCHKqElvdZDbqE4jkUDmqBRagITSNO5CRZAkhA4W1TnDUoLKqQ5t0twT3NsluaohDhz5pZHdonuHwS3NQIcLICPenObfRLIsVULbojAuhA1TGi6KJo5pzRcJbRyTWjTayhDG6pgCBvVNaEVLQmNCFo1umNFvNATW8kYAsoaNe5ESGNLjoBvZEToBcmw5o2wveLk9mzqRqfJTHGGATTtsd2MPLxWZn1D7u0b0W5x/UtE3smn1Gl7v1nalOaJH2OwTIYWsaNFsNaBbQK7jLWbTuO7ijFJfmStoNAuUWl9k0avogUijad9FtWAWAX5KamNX0NvK6w0Y71tALLK6rSNHpub/JA6lItYlb9rG6Czd7KaK90crRcEpEkgP6WMHo4bhWjmgG1/Ba00LXj5pBrte+12O7Vv6p9r3pjHsmbdpvY2I5g961XxugfmZ7kekw7WI5ZgNeju4peKytgtQliiCcTtJFw4aOadwUxw0WGiSNNQhI9yaQPFARvpogUW6IHC3gmkWQO05IEuHJLI6pzggcLhAk+CWRyTTqgcLhUKcEtwTTqgcPigS4XS3C4uE13VA63kgQE1o+CWwdya0WUBtamgIGprRzQG1NaEtgTm6hATRrYpgCFo680wBFE0fBZC0TSkk/m4/iUMsnYwvfcCw0vtdcjxDxwzC6YUtGC5xHtfWf367DvOp6Kxm1109Q1zjJLIyOIbFzrD4rTqeLsEw39NXR3HJp/FeM4lxJieKTHtKp7Gn6rCR8dytRjQCSdzueq1rD16b6VcJhuIIpZrc9fwWlJ9LhJtFhunIuP9680j5X5JzZAO5RHfu+lmvOjKGEeaA/StixPq0sA934LiWSg8tEbXAi+iauvSME43xPGmSDtY4JYzcx9mDdvIg2VozGMZkeGMqWucTYAQtJPwXllDiMuG1kdTAfXboWnZwO4K6ql4+poZGSikqY5WG4ylrh9yaOrkxXG4pCySoaxzd2uhaCPgqzHOMsTwWlErqmOSV5tHF2bRm6m9th+Cqqv6QqWplfM+nqpJCBuGtGnmuRxPEZcXrHVM2n1WsB0Y3oPxTSunH0qY0bXggPu/wD5RN+ljFG+3RREeX4LjhYIXFp0V013Uf0uS3/O4c3bl/3W5B9K+HSD89SSx36X/ArzNzWWIvYjZBYtALhfxU0ew03HGBYgcrakMcdMrv8AH3LdgqoXSB0EzJBzDTr7l4aWhx0GnIFbFLi2IYeQ6mqHtaPqOOZvuO3lZXR7dUSGmmbVM2OjwOYW81zXgEag6grznh3jl9cz0WtF39Cbk/ZPPwPvXa4TUtkpw0PBa02B7uX4eSzWosjodNkLhdSHA2BsVh01RotzbeCU66bI4NFyQPFIllyNzWNuqYBfpvol3LzZjS49ydHTmRvaVBLGHZv1nLbjJa20UYjb1tcrXVm1WyUtSBfsX27tVpuc65te43BV+90zbESu66m6rsRi9KaZ4wGzRj1wNnKXiStEG6h2ux0SmTBwv1R3UaC66W4aJrvZSyO5CksHJNZ4XS27prOSiGAdU0bJbdbd6aNropjByTGi1kDQmN1QMH3oxyCAbqdkNVHF1WaXCzbY5nu7w0Xt8l5Ji8r31c/aElweWeQXsmM0IxKjdCbEi9gdjcWI8wvJ8bwepo6ksla7Swzke1ba/fb3qs1TRQOc8OO3Ky3WQOIBt8EyCA3sRborGGlce6+qrOK8Ujz1HkhNI6/MK3fSvA70k0zzvp3ouK8U8zTcWKgOcDYgg96sRAW+05vmUmdkLGOfJO1oaLk2JsiNbNbQ+5S1/QrDhs5OYPYQRcKW4fUj9TTvQxjrv2OoQNcRdO9AqjawZ71gwyocTctHvTDCS51t1jYpJNRsnNp2MqDDJI0OZYnQ8xot5kTCLMkjPgbIuK/0R5AvqAjFET7RJVkykeQCAU1tE/mEMVYpABsky04AOmvcrx9K5rbrRqI7IKmIGGYOG7dV6dwdWvmEjHFxtdp8Wutf3WXA09I+Wa7GZj9W408/wXoPC+HnDaQNeSZHDW++9yT3km6hHUscfdyS6qt7N4ijF5XC9v1R1Qxy2bdcpLi9TT8YiKXWmqSY2/suA9X32IVkatx2VLRueM77ucdyVvikbaxbogoJWlout6WVhaCN0YU0QJkkbK4ukY4tcT3KwhgdKBlbcdVXSStZjEjTs+OOT4lp/hCuJMQY2E5D650aO8qq1KmHJC+UuG+UeA/vuqmCQGR43BT8Yrw2PI06NFmhUsVX2eY31Og71fiNXEGmgr7N/Ry+s3x5hOikD26X/BRi7DVUGYC74fzg8v7rrRoZ87AQdVmxuLPwS3bnqjBBFwhcsqS1NaEtoTWqpDGprSUpuya3RRTGprdLJTfcmt3QG1QTzUn2RZA/QXVQmWS2yq8QbBUsLZ4mPaP1hst2oeW7KlxCpytJJCClrKChZcsa5h96rrytJ7Bge0fWddo96uRh7pT2s4s06hhPxKrKvEoWuLYGCa31ibM8uq0hEk0hABdY8wCSFNNhdZiL7Rslc3m5xsFfYDglTiELKqrbHHC/WOIN9Z4/WPQfNdtSYZHAxoawDTkNkxHn0fBHqXme8u/Z0WliPB+WB7YZJGOLSBmNwNF6qaMHkLqsxyjqIcOqZaKjbV1McZdHTmTs+1cNm5iDa/VRHnYdFT5Y5zkcABqN7DktiN9MRpKwrYIp8cwyOsZTz0+e/wCZqIyySJ4NnNcDsQQR0O40VbhkMdcJGsYWywuyyMzHQ9fBFb4NN/WMWEQn2XBx6DVQ/DhTxOllGVjRcklbFBFBSUk1fVvbDBEwyyPdtGwC5PkEGl/k0+urJKh0sjGvDQGN0tYW1W7/AJEsyjJLJf8Aa1XS8LPdjOFRYg/DqqgbKSY4qkASOj+q8tHs5hrlOo5q+bSDog8tqcDq8OcczJC0fWYb/BDHLIB+lePFeoz4eyZhBaDouSxrAp4mOkomsLxr2bx7XcO9BzVXU1cUeZlNJVN55JAD7ra+SroMUbUvH8naw3scxuQt+PFeyfaenFuZj0I8jut+XCaXF4hV07mCQizZWjc9HD/BQOwuRjLFrGg9barpaOTMNVyVAyWCTspWlsjTay6Wj9kKNLYzZWXuqDF6cTiiq2fpGVAufB/4K2lkvHfuXM12JuopTE+QthkcCbnTN3q6l9O3o6y0bdVuem6briabGMrQCbLcGKg/WV1hv1uIBnEFO2/tUj/g9b3p31rj1b28f8feuFrsUdJxCHsJtDAGZuQJJJ+FlYHEjMwMY9oAGxOqDZxrFZTFUSU8Tp5I2OMcQcGmRwGjbnQXOlztdVHD0mK0uCUrcaqI6jFJM0kvZABjHOcSI223awENvzsnAteSBPre1m2Nj0Vpg+Eumk7V13Nbtm3KsU+mzRtdn1zsN+/RUeGP7Gompi/N2MjoyQN7Gy6ecx08rpJCBFTxumef2Wi64HhGeSrhdUSk55nukd4uN/vUq8XbxG48VLwhh9kInc1lspoTALaIG7pgCgNqY1AOSMdUDGDb3pwSmbpoOyAjrZLftZMS5CQERoVZ0K06PDxUudVStLo2OswfrO/u+fgnVznEZWi7joB1PJbeNwyUOGRUFI/s6iUtga+3sEglz/JocfGysK5ipgqeJq+ShoXdnQwHLPUDUPcPqjrb+88lUYPBSYlxziOAw0xdRYSWsmme67pJOh5am+nRvevR8KoKbDqSOmp2ZIo25Wj8ep71wnDkRw3jrjGB3qvmxAVLSdy18bXNPxstMPQaFrZJS8gZW7DlYbK2ZOORVFRS+oXDmdui2fSC1WGrkSsdYOAKyWjZNGTHoenVVLKux3st+kqrkaqVXNcRYZKYXPiF5GC4B59y8yFSaDilj2OLWVOXMPH1T8QF7PjrIZo5ppX5Sx4jYM2UeyDfxJK8i4touz4nwoxtt27hcdDmBPyJURs8RVj2VlFRl3q6zPHW2jfvXY8LUbpKNkr2WDtWjqFxlZR/lHjPDoJL9nLASbdGFxI+XvXqeCQsijjlzOuSwFt9LHu5b6JFb0dKI2Bz9LojJGw2a0JWIVWV24ACq31t37rWItXTA81XV7Q20o5HVQyozc1FVJmgeP2borzn6RRBw9NDixphLRySMFS0OIytJsXC2x7/AAW7PglXwrUuq6RzqugP6aL64b+t323BHnotb6TCK3hiensHGYMga063LnAD4leh1UDWM7O/sDL7tFlHOT0MdfSR1lM4SOa3tGOb/SMOqmhdmaDutzBYRQ1c1K0BsBPbRN5MufWaO69iPEpE9MKDEZ4GtszNmZ9k6j8FGo2iM0ZBXOY9QdvE7Qm4XSxDM3bzulVNJ2jT6qK8mqZcWwg2pJ7sG0Urc7PxHkVoz8fY3TtLBh1Fn2DyX2v4X+9ei4jgokuci5ms4ZD3/ohdajOOCh4x4npnPcaqKfOS49tC02v0tY+S1MU4u4qq2G+IGnaBfLTxhgPidyPNdy7hfW/ZrQr+GM744Gs9aVzWDzNkXHecGUZq4Kd/YRwsfEyTIxoaBmbc6DvK9OhomUmHh1gNOYVFw1hTYMkbW2ADWN8BoF0fEE7aenEY0DQr/GXn/HWJGi4YxKRptJVuZRR/vG7vgqnhOl7KkjFgBZK4/ndUYrg+DtJ/NRuq5R+082b8Lq8wSm7OBotss1ZFvELtupdvdG0erZC7YrLZLbX70xqU3dMGyBo3TBZKGyY08kDWbpgtpZLbyTG6WQGkzE28EwusFqzu3JRCqKPt8YpWWuA/OR9kXU8Qzujx3DAWudFKKmMObq1jwGnXvIa4e9M4bHaY2TvkhcfeQFS8U0dXjeH9jS4gaGeKudUwTBmYNeHnRwuLtPPXmts1fw1GUWuuM4u/mri6gxgWFPiEXoczukjLlhPi0kfuro4KPECARJTvv9pv3FavEPC1fxDg9Rhr2xsMoBjlZICYpAbteL9CPdcc0jLaw+qztNtc2unxWzJUPto0rlOGML4zpaVjMTwbJKz1S6Ooje11uYs7ZdHLT4mYrnD5wegAPyKqzwH0x3aZczQR1VzhkxcQDuF5dxLxC7CZXdqHwys9YskaWk+R5L0PhupbWUdLUxm7ZYmvaeoOo+aiNvifBMM4gwyoo8VoKeuphMyQRTszNDgwWd4hcHj0cMdZQTvAvDG4Rkn2Tq35aL0quH8mqPtt/gC814xjcaekc1uYg2sN93KKdgs0NVjdG/1XSRiQNPQOZY/ILt+H8Hw/DIKipo6KGnnraiOWplYPWmff2nHmV53wbHMceic+FzAI36nrZen4f/4ez7cfzQaeNSFrsoOpNgFzz6sNmyiQud8FeY2csoPQn5LyiPiRknElZTGZuaCYwht9Tbp1N1rUelwSSEA7juKZVVBbCQQQXDKLrRoGV74g4UNRYi+rCPmk4tDjzoJH02EVM0gaQyMFgv73BNVR1JbjHFeGYc31oaV/psw5BserQfF+VdvNUgt31XH8D8LcRYfDW4hi9A2LEK6T1ozMx3ZRN9ltwSNSSTbu6Lo5MOxFwOcwRjvcT8gpYjWFc9mOYfSxROeap0oeQNI2NYTmPdfKPNWHEgDZqGqbYiWPKSNjbUfBypaLC6vD+I5sRmrxP21MKSKERZWwsvmcbkm7ibdLABWuLOzcKYNN+q5rfe0j7lLGomlIdZbwZm0VRQvuBbdXMRzDWyjREtGJBsFXzYYx3JX4a02QPhBKo5mXC2tBNgqymw0S47TDLcQ3k89h8Suuq4g2MuVfglOZKuWe1wDYd9tT8SFZ7SurwOla2W/Jg/uWhjz/AEytjpwdHvANunP4K5w5no9FLKeey5DiLE/ybQ4lifOlgcGd73eq371pl5+ZhjvGuJ141jEvZRabMZp+K7mhhyMAXIcF0HZwNc8XedSep5ruqeIBoFtlitxNrCyB3NMPhqlu5qDXbumNSmnVNbzUUxqY3lpcpTbEdEwG1tdEDW6FGDZKamXsqCc425LSqXixuVsyOFloVL7goja4Sdmxio7oR/EFoE3hHXt5L/8AMVtcISWxibmTHb5n7khzDHNUREexVvHxutMVbUnstVjH1VdSbBWMfj5KwjYaeakIW6BTe2qlVyn0mcPUmN8M1E89PHNLRMMzC5tzlHtD3a+SLg9jY8Iw1sYAY2nY1oHIACyueIiHcO4qHbeg1F/+k5U3BZzYFhJ60kZ97WpEroK4fyapP7bf4AuDxeETYnw9GfZfXNaR1GSZd3XaU1R9tv8AAFxs7Q7HOG7jQYg3+zmQbApm0vGFDDGLMNBLIW9T2jBf3LqaD/QG/bj/AIgqXFA0cbUBaDb8mSj/AO5iuaHWgb9uP+IJUjQxkAy+/wCRXF/RhwxQu4gx/iF9NG6oFY6CF5bctda73Dv1aL+K7fFheQ+fyKqvo2A/I2I6C/5WqwfItCqx1ay2vJYQoIuopch0stWfVrltPI8Qea1Jj6pVSqapNqthvtc/BDipy8DYcej2H5/il4m/IZHdGO+SZxODBwhh8PMMY74tUJ7V+Hy3DTe6v6d5tyXMYa/1WroKVw0WW1qwg9UZFx3JETvVtbVPJ9VBWYtM2KBxvsCU3A6UwUkYI9ZwF/E6laeKATyxw8nPF/DcrocKhzyxtItYXPzWuP6lb2JSClw9sQ3IXln0hVX814dhzT69fVGZ4H9Wzb4r0TiOoJzMB2Fl5Ti1UzG+LWtZcxUETadoI0zbu+5X4n1f4DRGGBgA5LoGNI66LTw+DIwE6FWH1Vhoh26U9OcLJL+aDUamgpLdk1ultEDm7JnJKaQOdkbTqoprUY2SxsjHO+yIXKbXWhUu0N9FvSbDpzVbVnTVUFwxOI8bcXEWytue7Nb71vYtB6Pj1XHazZHMmHm2x+IVDhT7Yq5t9XROA8RYrqsfIn/JuKgepK3spD0vr88yrNTTbBWEfJV9O21grCNVIeOSk7rAOalKqt4iNuHcW7qGo/snKn4JFsAwcf7HF/A1XHEg/wA3MXP+w1H9k5VXBgtgeEjl6HF/A1Eq8r9IJ/tt/gC4+oFsd4b769v9nMuxrx+ZqPtD+ALkaofz9w3/AL8P7OZBaYp/rrh//DZv7Zit6E/yH96P+IKnxb/XXDu/Dpv7Zit6EH0H96P+IIjWxb9IfP5Kn+jY/wA04oOmMVfzarnFhaU+fyVJ9Gx/mzF+7Gav/wDRUjr+qh22iy6hwuFFKebgrUmIsQtuTuWpMDYi6pXPYvG6VzYm+1M9sQ8yncfytZSNp27Rdky3iSfkAtiip/TuJIY/qUjTK89HcvuVBxjWipiEoP6equ37LWkD4WUIThbtAF0VKdlzWFH2V0dLyWG4tYTdq2CSG62WrBe3RbAFxa6o5rikvippHMc9htYujJDgDvYjUG2lxquR4e+kTGMIZPDAKSsDC8U47ZwIF/VbIH3PQFzTr0XoWKUYqYXMIvcLzXH+BI6qQvY2zjzGhCsqWLzDPpDxHFcJqqjiLAZMGqIBfOJmywVJ1/RkHMNtiPNV/B9FJKPSZReWV5kef2ibn5qhwzgmohmAlnnkjDy8NfI5zQeZsTuvRMFw0UsTWjQBX2ki5p48rBr8E2TbxURj1bkrHm6y0U86WsfFKdsmPOtkl2+6DVamNPJKBt4IwdQge07JjUlpTWlRTW7IrncIQed0YOYWOvVAmXvCrKzbZWcmyrqoXBVRT00vYYxTPcdHPyHzBC7HCSzEKWswSd4DtZISeX/Y2PgSuExRxi9dhs5pzN8Rqr59c+KppcSpTbOGyN6bbfcqzyXuGSOkjMUuk8JyyNO+ml1aR6FaFSG4jE3GsNFpWi08W57/AB+8WPJbeH1UVezNGbPA9aMnUfiO9aRuDYKdzopbGVOU9LKCt4kH+beL2/8AQ1H9k5VfBo/mTCv9zi/gC6GtovT6Gpozp6RC+G55Zmlt/ivOeH/pC4c4ew3CaLHsTjwuoZAIJDUtcyNkkZ7N7C+2UODmnQkaEHYhCx3+LZ4mPLWl7ZACQCAQQLX15WXJ1Qy8QcNg7+nC/wD0ZiuhrMZw3EaVs9FiFHUwuF2yQTse0jxBXMioireOMFpWSNLaFsldOQbhrezdGy/2nSafZPRVPq2xkhvGmG/8OmP/AN0at8NEkkYhyWaHNLn30IBvp46Kh4tqoKTiTAa8yN9GlbPh8j72DHvyPjv4mNw8bK5w3FKOCLtJaynYwD2nStAt4koBxfWU+J+So/o3v+TsZ/41VfKNKqvpA4XxHGpcMoMbpKyrijkmkbTuMjImNGpdI0FjfMre+jikkj4aFXIxzTiNVPXNBFjkkd6h82NafNB0qhNyG2qjs77Xso0Q8d2i0MQqG0cDpn200AP1jyCsKuSKkhM07gxo95PQDmVS0sD8aqvTqy0OHU1zZx0Nv8anyWkJje7BcAqKqS4rMSdZvUNI39xJ8wuM4lkHpFBTbCOMvPdc2HyV/iuIuxrGM+ohZ6sTejfxO/8A2XI4hUmux2qkBuxjhE3wbp87rNpPK5wsEALo6bSyocNbo3QAroKYaBZbiwgvay2hskQt0HRbLB36qBcjQRaw12WjLSMeTcC6snXG/NKcBt7lRWegMab5VsRRBlrBbBA8PJRsmgHaJR0TJCfIpTjYIFuNyUp5RuKW480Go3ZGOoShumNKBoNrJjTySWnkmNJKintOiMFJabbJgNkESDRaNS24K33bXWpOLgqo5vEo8zXbpmBzirwmSjP6WjddoPNh1H3hOr4yc1xp3LnY6x+C4oyrs4xXySgc2Hf3b+SsSu1wXE5sPkEsDu5zDs8dCuhFLT4uRVYbL6PVD1nRE216i3zGi495bBK2SJwdFIA5jmm4IKsKapsQ5pLSNQRoR3oxK6RuLVtC/sq6Au/asAT57Fb0OMUcw1cWHo7T+5VNPjsxZ2dTGyqiPJ4F/wACn9lg9UPVdLSPPLl94+Sq6umTwvF2h7h3ariuL/o/fi9dJiuAYqcJxCX/AEiOam7amqiBYOezk62mYbjcFXf5BJN6asif00sfeLrDQ4xBo2Rzh3SA/NF15u36NeOp3dhNi3DNFAT60tJQOc/xDcjRfxK7vhLgnBuE8PdTwirq6iZwkqayb9JO61he2gaOTRoNeZJW4ZMaZoYnu/cafks9LxYb0zv+iUQ7FsCwbG8NqMOrqOWWnqG5XtuQRzBBGxBAII2IXl9d9FnGFC4w4TjmE4rQ39RmMUf51g6FwY4O8bDwXpPpWLHT0Z//AESo7bGXbU8g/wDiA+aDi8D+i2umlY7irF6V9GCHPwzCqXsIZyNhK+wL2/sgC/M20XpxngY3QPAH7NgAqX0bGphrnb4ua35KDw/VP9aomiYOrnFxVFnLjFDD7UgJ6B1z8FX1HErnns6OnJe7QFwuT4NCWKDCqUfn6p85H1Y9B8PxQSY5FRtLMPo44QfruGp/x3lQ1Bw10t67HaksjGzCfWPdpt4DVVOP44a1raeBnYUcfsxjS9uZ+4JNfWy1DzJNI6R1ufLw6KreXVEojb5lEA6rGGYdVYi/2mNIjHVx0aPeuZwWO7WlxJJ1J6nmtjifEfS61mGQfoaU3kI+tJ08h8StjCYQGjRStR0GHx2Aur6mGyqaFlsuiuoABa/uUabsQvonjdIi28E0FQET3lA5YT8UskgKiHHUpbt+aJxseqW51kULtOdwluRkpTigBx6JbiicdUtxKI1UbTdLBRiyKYDayYClDVG1ENadkxpvzSW6hNBRaPlZJlbmBvunXvsgdruoioq4gQei5vFKTM13xXXVLBbXRUtbADewVgo8BxdtJfCq1wFO4/mJHf0br+ye48uhXQskfSydnJfuK5PFKLPf1VGGcTvw5raTEWvnpRo2QaviHT9ofEKsWO8gq9AL6Ldjqhpqubp6mOaET0k7KiF2zmG62Yq2xsSjLomzA+KeyunYPUqJW+DyqCOt7ynNrb81YL4YtVjapefEA/ci/LFYB+mB/cH4KiFYDpdT6X3oq7/LNZ/XAfuN/BQ7F6w/+YcPAAfcqKGcxxMY6Z8rmixfIRmd42ACl1ZYboi2fiNU72qqbyeQtV84cbueXHq43Vc6t70h9brugsJKiw3WnLUjkVpS1t+aTmkl2BA5k8kDJpnSOys1J0VZjuNNwWnFNTPBr5Rvv2Q/WPf0HmtLE+LIKMPpsLy1FSdHT7sYe79Y/BUVLTSTSOmmc6SR5zOe43Lj1RqRtYZTOc4OJJLjck63K6zDYMoCq8OpALWHwXSUcNmiwustRY0jLADkrSFoFlpU0ey32BRT4+XJMvZKGgCO+nQIMJ0JQF1+eiwm/ggcUVDnICRqVF0Lj0VEOclvKJxskk80EElLcVJQu2RGsNN0QQIgboprTZGEppRh3eiU0HndGDbVKB5owfiinC4WG51tdA06+CIG43sgTMy4uduirqqK99L9FbOGmoWrNFfloURzFfS5gbNXOYhh+a9hqu4qKfNcgFVFZR3BsFRwrfTMMmM1FPJBJzLTo7xGxVnTceTxWZidAJbf0tOcpP7p09xW7V0AdsCFT1WHa6tums46Gl4xwSoIArvR3H6s7Sy3nt8VcU1ZFVC9PVQTD/23h3yK8xnw25Iyj3LQkwkA3Edj1AsVdidXsuaYDVqjtpBy+K8bbHWQj81WVcf2Znj700VmMs9jFcQt/wDncfvTwY9e7eTp8VHaTHTKV5IK7GnWvi2IH/5nfihc7EpR+cxCtkvved/4p4Or1qSRzBd7msHVxtZVtTj2F0xPbYlT3H1WPzH3C681GGmU3kL3n9sk/NbdPhgFrNAB6Jp1dVUca0rNKGkkqHbB8vqN/H5Kpq8VxTGLtqZ8kJ3hi9VvnzPml0+H5RtdWlLh40uFFxqUWH2tZuyv6Oi0Bsd0VLRWtpZXFLS7WRrBUlNltp7lc00JYBoUmlpg2xVlDHbU6KBsTDp06rZYPclsaL2TmqKIX3UkoSeSi6qMJvyQOddY5yEusO9RUONkBKwlLJ6KjHm/NKJROKWT3oIKW4/FY510JI3VQkG4RNKU06IwVFM70TTdACp2QNB5I2nWyUDbZHfRQOBRggapLXdSjBQETqhcBa1tEVzbuWDXRVGpLDmHw8FpT01+StyzMClPiv0uiuaqaA3Olwqyeg3AHwXXSU97rTkogdtAURxk+GgjULSlw3X2b967STD7k7LUkw4a6BUcc7DtdvggOGn9XZdccOQHDR5ImOU/Jx2y2TG4cb6NXTjDbcgjbh3cEHOR4bbZvctqLDgD7I7lfsw822unx4fa2g9yCmhw+1jlW/BQ2+rr4Kyjo7dy24qYXGiLjSgpNPZVnBTBoGmqdFT2GguVssjsNNT8lNGQxWsStqNihjLeac2wCiiaEQPkFA+CgnvuqJLlBN1CBzr+CglzuiW5ywnTdATyCqIJQOdbQLC7kEBPRFY4pbj0RX7wlkoiCbaoHO58ljnXS3G+g2VCgUYNrJQKIFZaNBRBw2vdKDkQNkQ0FEHFKBuiBsinA3TGu5FIa5GDcX5qsnh3epHiltdfcogdEUenkstfwWB2lgpUAFt+iS+EHXZbBIO+ii1zcoNN9Pc6hKdSAnZWGXnuoLOgCorHUY6ITRhWmTna/io7IdERWehjoiFIByViIgdAi7MW2QV4pRuBujbTDoVvdmN9FmQdEGqynA8U5kNtE4NttoiDSigbHr39U1rOQCkMyoxtcqCQLIgddRdCDoszW2QHsPBQXdEBceZQl2ioMuulufr9yguQOdbZBJd12QOd4qC7qgJQSSgLuh1UE3Qk2REk2CW52tlJcUtx8EEOPJATZSTZBe6qlA3F1INksHmEYN1kMBRXulA2RA2QMBRg3S2lSCqGA28EYd3pQKIGxQPBF9UbTbwSGuRhyB7Xc1OZKB5hZmsgcCsCWHXUhxsgZoBopGiWHX0Rhx5FQHbod1luqgPvoVl9FRJA0WADdRdYDZAWUdVmVvmozLM4QFlG19VPggzKc5G2yA7rLpZcSsubIaPNbS6guHVATZCXIGFxI1Qlw8UBfy3UZuiAi5AT0UFyAuJRBFwHilk3WXQF10BFwCAuUF3VATcosEXdEBNljj0QXQQTcoS6ywuQOd02Qf/Z" alt="联想蓝牙耳机" />' +
+      '</div>' +
+      '<div class="info">' +
+        '<div class="name">' + CONFIG.card.name + '</div>' +
+        '<div class="price"><small>¥</small>' + CONFIG.card.price + '</div>' +
+      '</div>' +
+    '</div>';
+
+  function appendMessage(item) {
+    if (item.type === 'divider') {
+      const d = document.createElement('div');
+      d.className = 'divider';
+      d.textContent = item.text;
+      chat.appendChild(d);
+      lastMsgTime = performance.now();
+      scrollToBottom();
+      return;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'msg ' + (item.role === 'agent' ? 'agent' : 'buyer');
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = (item.role === 'agent') ? '🐤' : '🐻';
+    row.appendChild(avatar);
+
+    if (item.type === 'card') {
+      const wrap = document.createElement('div');
+      wrap.className = 'card-wrap';
+      wrap.innerHTML = CARD_HTML;
+      row.appendChild(wrap);
+    } else {
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = item.text;
+      row.appendChild(bubble);
+      if (item.role === 'buyer') {
+        const tag = document.createElement('span');
+        tag.className = 'read-tag';
+        tag.textContent = '未读';
+        row.appendChild(tag);
+        lastBuyerReadTag = tag;
+      }
+    }
+
+    chat.appendChild(row);
+    lastMsgTime = performance.now();
+    scrollToBottom();
+  }
+
+  /* ================= 逐条播放 ================= */
+  async function play() {
+    const script = CONFIG.script;
+    for (let i = 0; i < script.length; i++) {
+      const item = script[i];
+      const next = script[i + 1];
+
+      if (item.type === 'card') {
+        await sleep(CARD_FIRST);
+        appendMessage(item);
+        await sleep(CARD_READ);
+        continue;
+      }
+
+      if (item.type === 'divider') {
+        appendMessage(item);
+        await sleep(DIVIDER_MS);
+        continue;
+      }
+
+      if (item.role === 'agent') {
+        /* 买家消息先保持"未读"，经历 0.5~1.5s 思考延迟后才翻"已读"，再显示"正在输入" */
+        await sleep(agentDelay(item.text));
+        markLastBuyerRead();
+        showTyping(true);
+        await sleep(TYPING_MS);
+        showTyping(false);
+        appendMessage(item);
+        if (!next) await sleep(LAST_READ);
+        else if (next.role === 'agent' || next.type === 'divider') await sleep(AGENT_GAP);
+        continue;
+      }
+
+      // 买家文本消息：预填输入框 → 等待被试点击"发送"
+      await waitForSend(item);
+    }
+    finished = true;
+    await sleep(AFTER_LAST);
+    appendMessage({ type: 'divider', text: '对话结束' });
+    scrollToBottom();
+  }
+
+  /* ================= 埋点与跳转 ================= */
+  play();
+})();
+</script>
+</body>
+</html>
