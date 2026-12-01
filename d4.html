@@ -1,6 +1,6 @@
 <!-- ===== 场景 4 ｜ 售后 · 对话后披露 =====
-     纯演示页：只有对话，无按钮 / 验证码 / 跳转；被试看完自己按左上角返回
-     来源：20261116 现行模拟程序 ===== -->
+     纯演示页；披露句「温馨提示…」气泡加粗加深（.bubble.hl）
+     其余与线上一致：逐条播放 / 点发送 / 已读 / 对话结束 ===== -->
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -131,6 +131,9 @@
     border-top-right-radius: 4px;
   }
   .msg.buyer .bubble::before { right: -12px; border-left-color: #FFE060; }
+
+  /* ===== 披露句强调（本次新增）===== */
+  .msg.agent .bubble.hl { font-weight: 700; color: #111; }
   .read-tag {
     flex: none; align-self: flex-end; margin-bottom: 2px;
     font-size: 10px; color: #aaa; white-space: nowrap; letter-spacing: .2px;
@@ -518,7 +521,7 @@
       row.appendChild(wrap);
     } else {
       const bubble = document.createElement('div');
-      bubble.className = 'bubble';
+      bubble.className = 'bubble' + (item.role === 'agent' && item.text.indexOf('温馨提示') === 0 ? ' hl' : '');
       bubble.textContent = item.text;
       row.appendChild(bubble);
       if (item.role === 'buyer') {
